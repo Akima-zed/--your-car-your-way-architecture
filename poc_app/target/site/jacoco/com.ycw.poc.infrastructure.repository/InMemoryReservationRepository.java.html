@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InMemoryReservationRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">poc-app-java</a> &gt; <a href="index.source.html" class="el_package">com.ycw.poc.infrastructure.repository</a> &gt; <span class="el_source">InMemoryReservationRepository.java</span></div><h1>InMemoryReservationRepository.java</h1><pre class="source lang-java linenums">package com.ycw.poc.infrastructure.repository;
+
+import com.ycw.poc.domain.model.Reservation;
+import com.ycw.poc.domain.repository.ReservationRepository;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.springframework.stereotype.Repository;
+
+@Repository
+<span class="fc" id="L13">public class InMemoryReservationRepository implements ReservationRepository {</span>
+
+<span class="fc" id="L15">    private final List&lt;Reservation&gt; reservations = new CopyOnWriteArrayList&lt;&gt;();</span>
+
+    @Override
+    public Reservation save(Reservation reservation) {
+<span class="fc" id="L19">        reservations.add(reservation);</span>
+<span class="fc" id="L20">        return reservation;</span>
+    }
+
+    @Override
+    public Optional&lt;Reservation&gt; findById(String id) {
+<span class="fc" id="L25">        return reservations.stream().filter(r -&gt; r.id().equals(id)).findFirst();</span>
+    }
+
+    @Override
+    public List&lt;Reservation&gt; findByVehicleId(String vehicleId) {
+<span class="fc" id="L30">        List&lt;Reservation&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        for (Reservation reservation : reservations) {</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">            if (reservation.vehicleId().equals(vehicleId)) {</span>
+<span class="fc" id="L33">                result.add(reservation);</span>
+            }
+<span class="fc" id="L35">        }</span>
+<span class="fc" id="L36">        return result;</span>
+    }
+
+    @Override
+    public boolean hasOverlap(String vehicleId, LocalDate startDate, LocalDate endDate) {
+<span class="fc" id="L41">        return findByVehicleId(vehicleId).stream().anyMatch(existing -&gt;</span>
+<span class="pc bpc" id="L42" title="2 of 4 branches missed.">            !endDate.isBefore(existing.startDate()) &amp;&amp; !startDate.isAfter(existing.endDate())</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

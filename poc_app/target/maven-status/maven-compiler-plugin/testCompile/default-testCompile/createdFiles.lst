@@ -1,0 +1,7 @@
+com\ycw\poc\infrastructure\repository\InMemoryVehicleRepositoryTest.class
+com\ycw\poc\application\service\ChatServiceTest.class
+com\ycw\poc\domain\service\ReservationPolicyTest.class
+com\ycw\poc\presentation\dto\ChatDtoMappingTest.class
+com\ycw\poc\presentation\controller\ReservationControllerTest.class
+com\ycw\poc\presentation\controller\ChatControllerRestTest.class
+com\ycw\poc\presentation\controller\VehicleAndHealthControllerTest.class

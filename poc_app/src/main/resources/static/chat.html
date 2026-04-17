@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Your Car Your Way — Chat Support</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 700px;
+        margin: 40px auto;
+        padding: 0 20px;
+      }
+      h1 {
+        color: #1a3c6e;
+      }
+      #chat-box {
+        border: 1px solid #ccc;
+        height: 300px;
+        overflow-y: auto;
+        padding: 10px;
+        background: #f9f9f9;
+      }
+      .msg-client {
+        color: #1a3c6e;
+      }
+      .msg-support {
+        color: #c0392b;
+        font-style: italic;
+      }
+      input,
+      button {
+        margin: 5px 0;
+        padding: 8px;
+      }
+      input {
+        width: 60%;
+      }
+      button {
+        background: #1a3c6e;
+        color: white;
+        border: none;
+        cursor: pointer;
+        padding: 8px 16px;
+      }
+      button:disabled {
+        background: #aaa;
+      }
+      #status {
+        font-size: 12px;
+        color: #888;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Chat Support — Your Car Your Way PoC</h1>
+    <p id="status">Deconnecte</p>
+
+    <div>
+      <label for="role">Role:</label>
+      <select id="role">
+        <option value="CLIENT">Client</option>
+        <option value="SUPPORT">Support</option>
+      </select>
+      <input
+        type="text"
+        id="sessionId"
+        placeholder="ID de session (ex: session-001)"
+        value="session-001"
+      />
+      <input
+        type="text"
+        id="authorName"
+        placeholder="Votre nom"
+        value="Client"
+      />
+      <button onclick="connect()">Se connecter</button>
+      <button onclick="disconnect()" disabled id="btn-disconnect">
+        Se deconnecter
+      </button>
+    </div>
+
+    <div>
+      <label for="activeSession">Session active:</label>
+      <select id="activeSession"></select>
+      <button onclick="joinSession()" id="btn-join" disabled>
+        Rejoindre une session
+      </button>
+    </div>
+
+    <div id="chat-box"></div>
+
+    <div>
+      <input type="text" id="message" placeholder="Tapez votre message..." />
+      <button onclick="sendMessage()" id="btn-send" disabled>Envoyer</button>
+    </div>
+
+    <script>
+      var stompClient = null;
+      var subscriptions = {};
+      var connected = false;
+
+      function connect() {
+        var sessionId = document.getElementById("sessionId").value.trim();
+        if (!sessionId) return;
+        var socket = new SockJS("/ws");
+        stompClient = Stomp.over(socket);
+        stompClient.connect({}, function (frame) {
+          connected = true;
+          document.getElementById("status").innerText = "Connecte";
+          document.getElementById("btn-send").disabled = false;
+          document.getElementById("btn-disconnect").disabled = false;
+          document.getElementById("btn-join").disabled = false;
+
+          subscribeToSession(sessionId);
+          setActiveSession(sessionId);
+          refreshActiveSessionList();
+        });
+      }
+
+      function subscribeToSession(sessionId) {
+        if (subscriptions[sessionId]) return;
+        subscriptions[sessionId] = stompClient.subscribe(
+          "/topic/chat." + sessionId,
+          function (message) {
+            var msg = JSON.parse(message.body);
+            var div = document.getElementById("chat-box");
+            var cls = msg.type === "CLIENT" ? "msg-client" : "msg-support";
+            div.innerHTML +=
+              '<p class="' +
+              cls +
+              '"><strong>(' +
+              msg.sessionId +
+              ") [" +
+              msg.type +
+              "] " +
+              msg.authorName +
+              ":</strong> " +
+              msg.content +
+              "</p>";
+            div.scrollTop = div.scrollHeight;
+          },
+        );
+        updateStatus();
+      }
+
+      function refreshActiveSessionList() {
+        var select = document.getElementById("activeSession");
+        var current = select.value;
+        select.innerHTML = "";
+        Object.keys(subscriptions).forEach(function (sessionId) {
+          var opt = document.createElement("option");
+          opt.value = sessionId;
+          opt.text = sessionId;
+          select.appendChild(opt);
+        });
+        if (current && subscriptions[current]) {
+          select.value = current;
+        }
+      }
+
+      function setActiveSession(sessionId) {
+        var select = document.getElementById("activeSession");
+        if (
+          ![...select.options].some(function (opt) {
+            return opt.value === sessionId;
+          })
+        ) {
+          var opt = document.createElement("option");
+          opt.value = sessionId;
+          opt.text = sessionId;
+          select.appendChild(opt);
+        }
+        select.value = sessionId;
+        updateStatus();
+      }
+
+      function updateStatus() {
+        if (!connected) {
+          document.getElementById("status").innerText = "Deconnecte";
+          return;
+        }
+        var active = document.getElementById("activeSession").value || "aucune";
+        var joined = Object.keys(subscriptions).join(", ") || "aucune";
+        document.getElementById("status").innerText =
+          "Connecte — active: " + active + " — sessions: " + joined;
+      }
+
+      function joinSession() {
+        if (!connected) return;
+        var sessionId = document.getElementById("sessionId").value.trim();
+        if (!sessionId) return;
+        subscribeToSession(sessionId);
+        refreshActiveSessionList();
+        setActiveSession(sessionId);
+      }
+
+      function disconnect() {
+        if (stompClient !== null) {
+          Object.keys(subscriptions).forEach(function (sessionId) {
+            subscriptions[sessionId].unsubscribe();
+          });
+          subscriptions = {};
+          stompClient.disconnect();
+        }
+        connected = false;
+        document.getElementById("activeSession").innerHTML = "";
+        updateStatus();
+        document.getElementById("btn-send").disabled = true;
+        document.getElementById("btn-disconnect").disabled = true;
+        document.getElementById("btn-join").disabled = true;
+      }
+
+      function sendMessage() {
+        var content = document.getElementById("message").value;
+        if (!content.trim()) return;
+        var activeSession = document.getElementById("activeSession").value;
+        if (!activeSession) return;
+        var role = document.getElementById("role").value;
+        stompClient.send(
+          "/app/chat.send",
+          {},
+          JSON.stringify({
+            sessionId: activeSession,
+            authorName: document.getElementById("authorName").value,
+            content: content,
+            fromClient: role === "CLIENT",
+          }),
+        );
+        document.getElementById("message").value = "";
+      }
+    </script>
+  </body>
+</html>

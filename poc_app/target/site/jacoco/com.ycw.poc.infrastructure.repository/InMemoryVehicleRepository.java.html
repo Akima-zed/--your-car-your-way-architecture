@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InMemoryVehicleRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">poc-app-java</a> &gt; <a href="index.source.html" class="el_package">com.ycw.poc.infrastructure.repository</a> &gt; <span class="el_source">InMemoryVehicleRepository.java</span></div><h1>InMemoryVehicleRepository.java</h1><pre class="source lang-java linenums">package com.ycw.poc.infrastructure.repository;
+
+import com.ycw.poc.domain.model.Vehicle;
+import com.ycw.poc.domain.repository.VehicleRepository;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.stream.Stream;
+import org.springframework.stereotype.Repository;
+
+@Repository
+<span class="fc" id="L11">public class InMemoryVehicleRepository implements VehicleRepository {</span>
+
+<span class="fc" id="L13">    private static final List&lt;Vehicle&gt; VEHICLES = List.of(</span>
+        new Vehicle(&quot;v1&quot;, &quot;Paris&quot;, &quot;SUV&quot;, new BigDecimal(&quot;120&quot;), true),
+        new Vehicle(&quot;v2&quot;, &quot;Lyon&quot;, &quot;CITY&quot;, new BigDecimal(&quot;70&quot;), true),
+        new Vehicle(&quot;v3&quot;, &quot;Paris&quot;, &quot;SEDAN&quot;, new BigDecimal(&quot;95&quot;), true),
+        new Vehicle(&quot;v4&quot;, &quot;Marseille&quot;, &quot;SUV&quot;, new BigDecimal(&quot;85&quot;), false)
+    );
+
+    @Override
+    public List&lt;Vehicle&gt; search(String city, String category, BigDecimal maxPrice) {
+<span class="fc" id="L22">        Stream&lt;Vehicle&gt; stream = VEHICLES.stream().filter(Vehicle::available);</span>
+
+<span class="pc bpc" id="L24" title="1 of 4 branches missed.">        if (city != null &amp;&amp; !city.isBlank()) {</span>
+<span class="fc" id="L25">            stream = stream.filter(v -&gt; v.city().equalsIgnoreCase(city));</span>
+        }
+<span class="pc bpc" id="L27" title="1 of 4 branches missed.">        if (category != null &amp;&amp; !category.isBlank()) {</span>
+<span class="fc" id="L28">            stream = stream.filter(v -&gt; v.category().equalsIgnoreCase(category));</span>
+        }
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (maxPrice != null) {</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            stream = stream.filter(v -&gt; v.pricePerDay().compareTo(maxPrice) &lt;= 0);</span>
+        }
+<span class="fc" id="L33">        return stream.toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

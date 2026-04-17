@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChatService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">poc-app-java</a> &gt; <a href="index.source.html" class="el_package">com.ycw.poc.application.service</a> &gt; <span class="el_source">ChatService.java</span></div><h1>ChatService.java</h1><pre class="source lang-java linenums">package com.ycw.poc.application.service;
+
+import com.ycw.poc.domain.model.ChatMessage;
+import com.ycw.poc.domain.model.ChatMessage.MessageType;
+import com.ycw.poc.domain.repository.ChatMessageRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * Service applicatif du chat.
+ * Orchestre les cas d'usage : envoi de message client, reponse du support,
+ * recuperation de l'historique.
+ */
+@Service
+public class ChatService {
+
+    private final ChatMessageRepository chatMessageRepository;
+
+<span class="fc" id="L20">    public ChatService(ChatMessageRepository chatMessageRepository) {</span>
+<span class="fc" id="L21">        this.chatMessageRepository = chatMessageRepository;</span>
+<span class="fc" id="L22">    }</span>
+
+    /**
+     * Enregistre un message envoye par un client au support.
+     */
+    public ChatMessage clientSendsMessage(String sessionId, String clientName, String content) {
+<span class="pc bpc" id="L28" title="1 of 4 branches missed.">        if (content == null || content.isBlank()) {</span>
+<span class="fc" id="L29">            throw new IllegalArgumentException(&quot;Le contenu du message ne peut pas etre vide.&quot;);</span>
+        }
+<span class="fc" id="L31">        ChatMessage message = new ChatMessage(sessionId, clientName, MessageType.CLIENT, content);</span>
+<span class="fc" id="L32">        return chatMessageRepository.save(message);</span>
+    }
+
+    /**
+     * Enregistre une reponse du support vers le client.
+     */
+    public ChatMessage supportReplies(String sessionId, String agentName, String content) {
+<span class="pc bpc" id="L39" title="2 of 4 branches missed.">        if (content == null || content.isBlank()) {</span>
+<span class="nc" id="L40">            throw new IllegalArgumentException(&quot;La reponse du support ne peut pas etre vide.&quot;);</span>
+        }
+<span class="fc" id="L42">        ChatMessage message = new ChatMessage(sessionId, agentName, MessageType.SUPPORT, content);</span>
+<span class="fc" id="L43">        return chatMessageRepository.save(message);</span>
+    }
+
+    /**
+     * Retourne l'historique complet d'une session de chat.
+     */
+    public List&lt;ChatMessage&gt; getSessionHistory(String sessionId) {
+<span class="fc" id="L50">        return chatMessageRepository.findBySessionId(sessionId);</span>
+    }
+
+    /**
+     * Retourne tous les messages (vue support - toutes les sessions).
+     */
+    public List&lt;ChatMessage&gt; getAllMessages() {
+<span class="fc" id="L57">        return chatMessageRepository.findAll();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

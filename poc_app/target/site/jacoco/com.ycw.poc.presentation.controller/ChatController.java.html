@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChatController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">poc-app-java</a> &gt; <a href="index.source.html" class="el_package">com.ycw.poc.presentation.controller</a> &gt; <span class="el_source">ChatController.java</span></div><h1>ChatController.java</h1><pre class="source lang-java linenums">package com.ycw.poc.presentation.controller;
+
+import com.ycw.poc.application.service.ChatService;
+import com.ycw.poc.domain.model.ChatMessage;
+import com.ycw.poc.presentation.dto.ChatMessageRequest;
+import com.ycw.poc.presentation.dto.ChatMessageResponse;
+import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.SendTo;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+/**
+ * Controleur WebSocket STOMP pour le chat en temps reel.
+ *
+ * Flux client -&gt; support :
+ *   Client envoie vers /app/chat.send
+ *   -&gt; diffuse sur /topic/chat.{sessionId}
+ *
+ * Flux support -&gt; client :
+ *   Support envoie vers /app/support.reply
+ *   -&gt; diffuse sur /topic/chat.{sessionId}
+ *
+ * REST complementaire (pour l'historique et les tests) :
+ *   GET /api/chat/{sessionId}/history
+ */
+@Controller
+public class ChatController {
+
+<span class="fc" id="L41">    private static final Logger logger = LoggerFactory.getLogger(ChatController.class);</span>
+
+    private final ChatService chatService;
+    private final SimpMessagingTemplate messagingTemplate;
+
+<span class="fc" id="L46">    public ChatController(ChatService chatService, SimpMessagingTemplate messagingTemplate) {</span>
+<span class="fc" id="L47">        this.chatService = chatService;</span>
+<span class="fc" id="L48">        this.messagingTemplate = messagingTemplate;</span>
+<span class="fc" id="L49">    }</span>
+
+    /**
+     * Reception d'un message client via WebSocket.
+     * Route STOMP : /app/chat.send
+     * Diffusion sur : /topic/chat.{sessionId}
+     */
+    @MessageMapping(&quot;/chat.send&quot;)
+    public void handleClientMessage(@Valid ChatMessageRequest request) {
+<span class="nc" id="L58">        logger.info(&quot;Message client recu - session={} auteur={}&quot;, request.getSessionId(), request.getAuthorName());</span>
+
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        ChatMessage saved = request.isFromClient()</span>
+<span class="nc" id="L61">                ? chatService.clientSendsMessage(request.getSessionId(), request.getAuthorName(), request.getContent())</span>
+<span class="nc" id="L62">                : chatService.supportReplies(request.getSessionId(), request.getAuthorName(), request.getContent());</span>
+
+<span class="nc" id="L64">        ChatMessageResponse response = ChatMessageResponse.from(saved);</span>
+<span class="nc" id="L65">        messagingTemplate.convertAndSend(&quot;/topic/chat.&quot; + request.getSessionId(), response);</span>
+
+<span class="nc" id="L67">        logger.info(&quot;Message diffuse sur /topic/chat.{}&quot;, request.getSessionId());</span>
+<span class="nc" id="L68">    }</span>
+
+    /**
+     * Reponse du support via WebSocket.
+     * Route STOMP : /app/support.reply
+     * Diffuse sur tous les abonnes du topic de la session.
+     */
+    @MessageMapping(&quot;/support.reply&quot;)
+    public void handleSupportReply(@Valid ChatMessageRequest request) {
+<span class="nc" id="L77">        logger.info(&quot;Reponse support - session={} agent={}&quot;, request.getSessionId(), request.getAuthorName());</span>
+
+<span class="nc" id="L79">        ChatMessage saved = chatService.supportReplies(</span>
+<span class="nc" id="L80">                request.getSessionId(), request.getAuthorName(), request.getContent());</span>
+
+<span class="nc" id="L82">        ChatMessageResponse response = ChatMessageResponse.from(saved);</span>
+<span class="nc" id="L83">        messagingTemplate.convertAndSend(&quot;/topic/chat.&quot; + request.getSessionId(), response);</span>
+<span class="nc" id="L84">    }</span>
+
+    /**
+     * REST : envoyer un message (equivalent WebSocket pour tests curl/Postman).
+     * POST /api/chat/send
+     */
+    @PostMapping(&quot;/api/chat/send&quot;)
+    @ResponseBody
+    public ChatMessageResponse sendViaRest(@Valid @RequestBody ChatMessageRequest request) {
+<span class="fc" id="L93">        logger.info(&quot;Message REST - session={} auteur={}&quot;, request.getSessionId(), request.getAuthorName());</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        ChatMessage saved = request.isFromClient()</span>
+<span class="fc" id="L95">                ? chatService.clientSendsMessage(request.getSessionId(), request.getAuthorName(), request.getContent())</span>
+<span class="fc" id="L96">                : chatService.supportReplies(request.getSessionId(), request.getAuthorName(), request.getContent());</span>
+
+<span class="fc" id="L98">        ChatMessageResponse response = ChatMessageResponse.from(saved);</span>
+        // diffusion WebSocket simultanee pour les clients connectes
+<span class="fc" id="L100">        messagingTemplate.convertAndSend(&quot;/topic/chat.&quot; + request.getSessionId(), response);</span>
+<span class="fc" id="L101">        return response;</span>
+    }
+
+    /**
+     * REST : historique des messages d'une session (pour test et debug).
+     * GET /api/chat/{sessionId}/history
+     */
+    @GetMapping(&quot;/api/chat/{sessionId}/history&quot;)
+    @ResponseBody
+    public List&lt;ChatMessageResponse&gt; getHistory(@PathVariable String sessionId) {
+<span class="fc" id="L111">        return chatService.getSessionHistory(sessionId)</span>
+<span class="fc" id="L112">                .stream()</span>
+<span class="fc" id="L113">                .map(ChatMessageResponse::from)</span>
+<span class="fc" id="L114">                .collect(Collectors.toList());</span>
+    }
+
+    /**
+     * REST : tous les messages (vue support globale).
+     * GET /api/chat/all
+     */
+    @GetMapping(&quot;/api/chat/all&quot;)
+    @ResponseBody
+    public List&lt;ChatMessageResponse&gt; getAllMessages() {
+<span class="fc" id="L124">        return chatService.getAllMessages()</span>
+<span class="fc" id="L125">                .stream()</span>
+<span class="fc" id="L126">                .map(ChatMessageResponse::from)</span>
+<span class="fc" id="L127">                .collect(Collectors.toList());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
